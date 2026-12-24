@@ -132,6 +132,18 @@ const cases = [
     args: { method: 'filterGetRule', params: { uuid: UUID } },
     check: (r) => typeof r._path === 'string' && r._path.endsWith(UUID) && !r._path.includes('object'),
   },
+  {
+    name: 'firmware calls go to /api/core/firmware, where OPNsense serves them',
+    tool: 'firmware_manage',
+    args: { method: 'firmwareRunning' },
+    check: (r) => r._path === '/api/core/firmware/running',
+  },
+  {
+    name: 'firmware calls keep their package-name argument after the path fix',
+    tool: 'firmware_manage',
+    args: { method: 'firmwareDetails', params: { pkgName: 'os-caddy' } },
+    check: (r) => typeof r._path === 'string' && r._path.startsWith('/api/core/firmware/details') && r._path.endsWith('os-caddy'),
+  },
 ];
 
 let failed = 0;

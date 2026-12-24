@@ -11307,6 +11307,21 @@ class OPNsenseMCPServer {
         apiSecret: this.config.apiSecret,
         verifySsl: this.config.verifySsl ?? true,
       });
+      // Client 0.5.3 sends firmware calls to /api/firmware/firmware/*, which OPNsense
+      // answers with 404: the firmware controller is served under /api/core/firmware/*.
+      const firmware = this.client.firmware;
+      if (firmware && firmware.http) {
+        const WRONG = '/api/firmware/firmware/';
+        const http = firmware.http;
+        const fixed = Object.create(http);
+        for (const verb of ['get', 'post', 'put', 'delete']) {
+          if (typeof http[verb] !== 'function') continue;
+          fixed[verb] = (path, ...rest) => http[verb](
+            typeof path === 'string' && path.startsWith(WRONG) ? '/api/core/firmware/' + path.slice(WRONG.length) : path,
+            ...rest);
+        }
+        firmware.http = fixed;
+      }
     }
     return this.client;
   }
